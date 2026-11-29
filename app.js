@@ -2,7 +2,9 @@
 
 const $ = id => document.getElementById(id);
 const html = value => String(value ?? '').replace(/[&<>"']/g, chr => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[chr]));
-const fmt = value => new Intl.NumberFormat('ru-RU').format(value);
+const { t, number:fmt, date:formatDate } = I18n;
+const catalogLabel = value => I18n.language === 'en' ? CatalogEnglish.label(value) : value;
+const text = (key, values) => html(t(key, values));
 const money = value => '$' + Number(value).toLocaleString('en-US', {maximumFractionDigits:2});
 const icons = {
   search:'<circle cx="10.5" cy="10.5" r="6.6"/><path d="m16 16 4.5 4.5"/>',
@@ -21,7 +23,7 @@ const facets = [['category','Категория'],['gender','Для кого'],[
 let filters = defaults();
 let section = '', query = '', sort = 'featured', limit = 24, searchVisible = false;
 let products = [], byId = new Map(), results = [], slide = 0, detailId = '', returnFocus = null;
-let offerType = 'all', launches = [], checkedLabel = '';
+let offerType = 'all', launches = [], catalogCheckedAt = '';
 let favorites = new Set();
 try { const stored = JSON.parse(localStorage.getItem('sole-index-favorites') || '[]'); if (Array.isArray(stored)) favorites = new Set(stored); } catch {}
 const features = window.FEATURED || [];
@@ -30,8 +32,16 @@ const quickCategories = ['Лайфстайл','Бег','Баскетбол','Т�
 const catName = value => value === 'Повседневные' ? 'Лайфстайл' : value;
 const normalize = text => String(text||'').toLocaleLowerCase('ru').replaceAll('ё','е').replace(/['’]/g,'').replace(/[-/]/g,' ').replace(/\s+/g,' ').trim();
 
-const localDate = new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeZone:'Asia/Krasnoyarsk'});
-const easternDate = new Intl.DateTimeFormat('ru-RU',{dateStyle:'long',timeStyle:'short',timeZone:'America/New_York'});
+const localDate = value => formatDate(value,'Asia/Krasnoyarsk');
+const easternDate = value => formatDate(value,'America/New_York',true);
+const checkedLabel = () => catalogCheckedAt ? localDate(catalogCheckedAt) : '';
+const favoriteLabel = (saved, name) => t(saved ? 'Удалить из избранного: {name}' : 'В избранное: {name}', { name });
+
+function renderCatalogDate() {
+  $('catalog-checked').textContent=catalogCheckedAt
+    ? t('Данные Nike US от {date}', { date:checkedLabel() })
+    : t('Ассортимент и цены Nike US в USD.');
+}
 
 function loadCatalog(rows, checkedAt) {
   const source = new Map(rows.map(p => [p.id,p]));
@@ -51,13 +61,12 @@ function loadCatalog(rows, checkedAt) {
   products.forEach(p => {
     p.category = catName(p.category);
     p.colorway = p.colorway || (Array.isArray(p.colors) ? p.colors.join(' / ') : p.colors) || p.color || '';
-    p.searchText = normalize([p.name,p.id,p.colorway,p.color,p.category,p.gender,p.subtitle].join(' '));
+    const labels = [p.color,p.category,p.gender];
+    p.searchText = normalize([p.name,p.id,p.colorway,p.subtitle,...labels,...labels.map(CatalogEnglish.label)].join(' '));
   });
   byId = new Map(products.map(p=>[p.id,p]));
-  if (checkedAt) {
-    checkedLabel = localDate.format(new Date(checkedAt));
-    $('catalog-checked').textContent='Данные Nike US от '+checkedLabel;
-  }
+  if (checkedAt) catalogCheckedAt=checkedAt;
+  renderCatalogDate();
   if (section) {
     showSlide(slide,false);
     renderResults();
@@ -133,7 +142,7 @@ const heroImages = slides.map((item, index) => {
   return image;
 });
 const heroCopy = [$('hero-title'), $('hero-desc'), $('hero-price')];
-$('hero-segs').innerHTML = slides.map((item,i)=>'<button aria-label="Показать '+html(item.name)+'" data-slide="'+i+'"></button>').join('');
+$('hero-segs').innerHTML = slides.map((item,i)=>'<button type="button" data-slide="'+i+'"></button>').join('');
 
 function animateHeroCopy(direction) {
   heroCopy.forEach((element, index) => {
@@ -155,7 +164,8 @@ function showSlide(index, announce = true) {
   const words = p.name.toUpperCase().replace(/^NIKE\s+/,'');
   $('hero-title').innerHTML = 'NIKE<br>' + html(words);
   $('hero-title').classList.toggle('long', words.length > 12);
-  $('hero-desc').textContent = p.id === 'IM5546-800' ? 'Марафонская модель с карбоновой пластиной Flyplate и двумя слоями пены ZoomX.' : p.short;
+  const summary=p.id === 'IM5546-800' ? 'Марафонская модель с карбоновой пластиной Flyplate и двумя слоями пены ZoomX.' : p.short;
+  $('hero-desc').textContent = I18n.language === 'en' ? CatalogEnglish.short(p.id) ?? summary : summary;
   const current=byId.get(p.id);
   $('hero-price').innerHTML = current ? money(current.price)+'<small>USD</small>' : '';
   $('hero-details').disabled= !current;
@@ -169,9 +179,13 @@ function showSlide(index, announce = true) {
   $('hero').style.setProperty('--tint',['#a64822','#486073','#636b36'][slide % 3]);
   $('hero-number').textContent = String(slide+1).padStart(2,'0');
   $('hero-total').textContent = String(slides.length).padStart(2,'0');
-  for (const button of $('hero-segs').children) button.setAttribute('aria-current',String(Number(button.dataset.slide)===slide));
+  for (const button of $('hero-segs').children) {
+    const index=Number(button.dataset.slide);
+    button.setAttribute('aria-current',String(index===slide));
+    button.setAttribute('aria-label',t('Показать {name}',{ name:slides[index].name }));
+  }
   if (announce) {
-    $('slide-status').textContent = p.name + ', модель ' + (slide+1) + ' из ' + slides.length;
+    $('slide-status').textContent = t('{name}, модель {index} из {count}',{name:p.name,index:fmt(slide+1),count:fmt(slides.length)});
     animateHeroCopy(direction);
   }
 }
@@ -231,11 +245,16 @@ function livePromotion(p) {
 }
 
 function offerLabel(offer) {
-  if (offer.code && offer.percent) return 'Доп. −'+offer.percent+'% по коду '+offer.code;
-  if (offer.title==='See Price in Bag') return 'Цена в корзине Nike';
-  if (/^Extra /i.test(offer.title) && offer.percent) return 'Доп. −'+offer.percent+'% на выбранные модели';
-  if (/Select Jordan Styles/i.test(offer.title) && offer.percent) return '−'+offer.percent+'% на выбранные Jordan';
+  if (offer.code && offer.percent) return t('Доп. −{percent}% по коду {code}',offer);
+  if (offer.title==='See Price in Bag') return t('Цена в корзине Nike');
+  if (/^Extra /i.test(offer.title) && offer.percent) return t('Доп. −{percent}% на выбранные модели',offer);
+  if (/Select Jordan Styles/i.test(offer.title) && offer.percent) return t('−{percent}% на выбранные Jordan',offer);
   return offer.title;
+}
+
+function variantLabel(count) {
+  const ending = new Intl.PluralRules(I18n.locale()).select(count);
+  return t({one:'артикул',few:'артикула'}[ending] || 'артикулов');
 }
 
 function renderOffers() {
@@ -256,7 +275,7 @@ function renderOffers() {
     else groups.set(key,{label,offer,count:1});
   }
   $('offer-campaigns').innerHTML=[...groups.values()].sort((a,b)=>b.count-a.count).map(({label,offer,count})=>
-    '<div class="offer-campaign"><strong>'+html(label)+'</strong><span>'+fmt(count)+' артикулов · до '+html(easternDate.format(new Date(offer.expiresAt)))+' ET</span></div>'
+    '<div class="offer-campaign"><strong>'+html(label)+'</strong><span>'+text('{count} {variants} · до {date} ET',{ count:fmt(count),variants:variantLabel(count),date:easternDate(offer.expiresAt) })+'</span></div>'
   ).join('');
 }
 
@@ -274,12 +293,13 @@ function matches(p, f, terms) {
 }
 function renderFavorites() {
   $('favorites-open').innerHTML = icon('heart') + (favorites.size?'<span class="fav-dot">'+ Math.min(favorites.size,99) +'</span>':'');
-  $('favorites-open').setAttribute('aria-label','Избранное, сохранено '+favorites.size);
+  $('favorites-open').setAttribute('aria-label',t('Избранное, сохранено {count}',{count:fmt(favorites.size)}));
   $('favorites-open').classList.toggle('active',section==='favorites');
 }
-let noticeTimer;
+let noticeTimer, noticeKey;
 function notify(message) {
-  $('notice').textContent=message; $('notice').classList.add('show');
+  noticeKey=message;
+  $('notice').textContent=t(message); $('notice').classList.add('show');
   clearTimeout(noticeTimer); noticeTimer=setTimeout(()=>$('notice').classList.remove('show'),1450);
 }
 function toggleFavorite(id) {
@@ -291,17 +311,17 @@ function toggleFavorite(id) {
   document.querySelectorAll('[data-save]').forEach(b=>{
     if(b.dataset.save!==id) return;
     b.classList.toggle('on',adding); b.classList.toggle('filled',adding); b.setAttribute('aria-pressed',String(adding));
-    b.setAttribute('aria-label',(adding?'Удалить из избранного: ':'В избранное: ')+byId.get(id).name);
+    b.setAttribute('aria-label',favoriteLabel(adding,byId.get(id).name));
   });
   notify(adding?'Добавлено в избранное':'Удалено из избранного');
 }
 function tags(p) {
-  if(p.soldOut) return '<span class="product-tag best">Распродано</span>';
-  if(p.comingSoon) return '<span class="product-tag best">Скоро</span>';
+  if(p.soldOut) return '<span class="product-tag best">'+text('Распродано')+'</span>';
+  if(p.comingSoon) return '<span class="product-tag best">'+text('Скоро')+'</span>';
   const discount=markdown(p);
   const sale=discount ? '<span class="product-tag sale">−'+(discount>=.01?Math.round(100*discount)+'%':'$'+(p.originalPrice-p.price).toFixed(2))+'</span>' : '';
-  if(p.isNew) return sale+'<span class="product-tag">Новинка</span>';
-  if(p.isBest && !sale) return '<span class="product-tag best">Бестселлер</span>';
+  if(p.isNew) return sale+'<span class="product-tag">'+text('Новинка')+'</span>';
+  if(p.isBest && !sale) return '<span class="product-tag best">'+text('Бестселлер')+'</span>';
   return sale;
 }
 
@@ -338,7 +358,7 @@ function card(p,index) {
   const offer=livePromotion(p);
   const promo=offer && !p.soldOut && !p.comingSoon && (section==='sale'||offer.code)
     ? '<span class="card-offer">'+html(offerLabel(offer))+'</span>' : '';
-  return '<article class="product"><div class="product-tags">'+tags(p)+'</div><button type="button" class="save '+(saved?'on':'')+'" data-save="'+html(p.id)+'" aria-pressed="'+saved+'" aria-label="'+html((saved?'Удалить из избранного: ':'В избранное: ')+p.name)+'">'+icon('heart')+'</button><button class="product-link" data-product="'+html(p.id)+'" aria-label="'+html(p.name+', '+p.colorway+', '+money(p.price))+'"><span class="photo">'+photo+'</span><span class="card-copy"><span class="card-category">'+html(p.category)+'</span><span class="card-name">'+html(p.name)+'</span><span class="card-price">'+price+'</span><span class="card-color">'+html(p.colorway)+'</span>'+promo+'</span></button></article>';
+  return '<article class="product"><div class="product-tags">'+tags(p)+'</div><button type="button" class="save '+(saved?'on':'')+'" data-save="'+html(p.id)+'" aria-pressed="'+saved+'" aria-label="'+html(favoriteLabel(saved,p.name))+'">'+icon('heart')+'</button><button class="product-link" data-product="'+html(p.id)+'" aria-label="'+html(p.name+', '+p.colorway+', '+money(p.price))+'"><span class="photo">'+photo+'</span><span class="card-copy"><span class="card-category">'+html(catalogLabel(p.category))+'</span><span class="card-name">'+html(p.name)+'</span><span class="card-price">'+price+'</span><span class="card-color">'+html(p.colorway)+'</span>'+promo+'</span></button></article>';
 }
 function filterSize(f) {return facets.reduce((sum,[key])=>sum+f[key].length,0)+Number(f.min!=='')+Number(f.max!=='');}
 const cardMotion = new IntersectionObserver(entries=>{
@@ -359,7 +379,7 @@ function observeCards(cards){
   });
 }
 $('quick-filters').innerHTML=['',...quickCategories].map(c=>
-  '<button class="chip" data-category="'+html(c)+'">'+(c?'':icon('grid'))+html(c||'Все модели')+'</button>'
+  '<button class="chip" data-category="'+html(c)+'">'+(c?'':icon('grid'))+'<span></span></button>'
 ).join('');
 function renderResults() {
   const terms=normalize(query).split(' ').filter(Boolean);
@@ -368,35 +388,36 @@ function renderResults() {
   if(sort==='price-desc') results.sort((a,b)=>b.price-a.price);
   if(sort==='discount') results.sort((a,b)=>markdown(b)-markdown(a));
   if(sort==='name') results.sort((a,b)=>a.name.localeCompare(b.name,'en'));
-  $('catalog-title').textContent=sections[section];
+  $('catalog-title').textContent=t(sections[section]);
   $('result-count').textContent=fmt(results.length);
   for (const button of $('quick-filters').children) {
     const c=button.dataset.category;
     const active=c ? filters.category.length===1 && filters.category.includes(c) : !filters.category.length;
+    button.lastElementChild.textContent=c ? catalogLabel(c) : t('Все модели');
     button.classList.toggle('active',active);
     button.setAttribute('aria-pressed',String(active));
   }
   const n=filterSize(filters);
   $('filter-count').hidden=!n; $('filter-count').textContent=n;
-  const chips=facets.flatMap(([key])=>filters[key].filter(v=>key!=='category'||filters.category.length>1||!quickCategories.includes(v)).map(v=>[key,v,v]));
-  if(filters.min!=='') chips.push(['min',filters.min,'От '+money(filters.min)]);
-  if(filters.max!=='') chips.push(['max',filters.max,'До '+money(filters.max)]);
-  $('applied').innerHTML=chips.map(([key,value,label])=>'<button aria-label="Убрать фильтр '+html(label)+'" data-remove="'+html(key)+'" data-value="'+html(value)+'">'+html(label)+icon('x')+'</button>').join('');
+  const chips=facets.flatMap(([key])=>filters[key].filter(v=>key!=='category'||filters.category.length>1||!quickCategories.includes(v)).map(v=>[key,v,catalogLabel(v)]));
+  if(filters.min!=='') chips.push(['min',filters.min,t('От')+' '+money(filters.min)]);
+  if(filters.max!=='') chips.push(['max',filters.max,t('До')+' '+money(filters.max)]);
+  $('applied').innerHTML=chips.map(([key,value,label])=>'<button aria-label="'+text('Убрать фильтр {label}',{label})+'" data-remove="'+html(key)+'" data-value="'+html(value)+'">'+html(label)+icon('x')+'</button>').join('');
   cardMotion.disconnect();
   $('products').innerHTML=results.slice(0,limit).map(card).join('');
   observeCards([...$('products').children]);
   $('empty').hidden=!!results.length;
   if(!results.length) {
     const unsaved=section==='favorites' && !favorites.size;
-    $('empty-title').textContent=unsaved?'Пока нет избранных моделей':'Моделей не найдено';
-    $('empty-desc').textContent=unsaved?'Нажмите на сердце в карточке, чтобы сохранить пару.':'Попробуйте другое название или измените фильтры.';
-    $('empty-reset').textContent=unsaved?'Перейти в каталог':'Сбросить поиск и фильтры';
+    $('empty-title').textContent=t(unsaved?'Пока нет избранных моделей':'Моделей не найдено');
+    $('empty-desc').textContent=t(unsaved?'Нажмите на сердце в карточке, чтобы сохранить пару.':'Попробуйте другое название или измените фильтры.');
+    $('empty-reset').textContent=t(unsaved?'Перейти в каталог':'Сбросить поиск и фильтры');
   }
   updateMore();
 }
 function updateMore(){
   $('load-more').hidden=limit>=results.length;
-  $('loaded-count').textContent=results.length?'Показано '+fmt(Math.min(limit,results.length))+' из '+fmt(results.length):'';
+  $('loaded-count').textContent=results.length?t('Показано {shown} из {count}',{shown:fmt(Math.min(limit,results.length)),count:fmt(results.length)}):'';
 }
 $('load-more').onclick=()=>{
   const start=limit; limit+=24;
@@ -443,9 +464,10 @@ $('empty-reset').onclick=()=>{
 function filterFields(f) {
   const pool=products.filter(inSection);
   $('filter-fields').innerHTML=facets.map(([key,label])=>{
-    const values=[...new Set([...pool.map(p=>p[key]).filter(Boolean),...f[key]])].sort((a,b)=>a.localeCompare(b,'ru'));
-    return '<fieldset><legend>'+label+'</legend><div class="choices">'+values.map(v=>'<label class="choice"><input type="checkbox" name="'+key+'" value="'+html(v)+'" '+(f[key].includes(v)?'checked':'')+'><span>'+html(v)+'</span></label>').join('')+'</div></fieldset>';
-  }).join('')+'<fieldset><legend>Цена в USD</legend><div class="price-inputs"><label>От<input type="number" name="min" min="0" step="0.01" placeholder="0" value="'+html(f.min)+'"></label><label>До<input type="number" name="max" min="0" step="0.01" placeholder="Без лимита" value="'+html(f.max)+'"></label></div></fieldset>';
+    const values=[...new Set([...pool.map(p=>p[key]).filter(Boolean),...f[key]])]
+      .sort((a,b)=>catalogLabel(a).localeCompare(catalogLabel(b),I18n.locale()));
+    return '<fieldset><legend>'+text(label)+'</legend><div class="choices">'+values.map(v=>'<label class="choice"><input type="checkbox" name="'+key+'" value="'+html(v)+'" '+(f[key].includes(v)?'checked':'')+'><span>'+html(catalogLabel(v))+'</span></label>').join('')+'</div></fieldset>';
+  }).join('')+'<fieldset><legend>'+text('Цена в USD')+'</legend><div class="price-inputs"><label>'+text('От')+'<input type="number" name="min" min="0" step="0.01" placeholder="0" value="'+html(f.min)+'"></label><label>'+text('До')+'<input type="number" name="max" min="0" step="0.01" placeholder="'+text('Без лимита')+'" value="'+html(f.max)+'"></label></div></fieldset>';
   draftCount();
 }
 function readDraft(){
@@ -456,8 +478,8 @@ function readDraft(){
 function draftCount(){
   const f=readDraft(), terms=normalize(query).split(' ').filter(Boolean);
   const maxInput=$('filter-form').elements.namedItem('max');
-  if(maxInput) maxInput.setCustomValidity(f.min!=='' && f.max!=='' && Number(f.max)<Number(f.min)?'Верхняя граница должна быть больше или равна нижней.':'');
-  $('filter-apply').textContent='Показать · '+fmt(products.filter(p=>matches(p,f,terms)).length);
+  if(maxInput) maxInput.setCustomValidity(f.min!=='' && f.max!=='' && Number(f.max)<Number(f.min)?t('Верхняя граница должна быть больше или равна нижней.'):'');
+  $('filter-apply').textContent=t('Показать · {count}',{count:fmt(products.filter(p=>matches(p,f,terms)).length)});
 }
 function lockBody(){document.body.classList.toggle('modal-open',!!document.querySelector('dialog[open]'));}
 $('filter-open').onclick=()=>{filterFields(filters);$('filters-dialog').showModal();lockBody();};
@@ -478,28 +500,51 @@ function closeProduct(){
   detailId='';lockBody();
   if(returnFocus?.isConnected) returnFocus.focus({preventScroll:true});
 }
-function detail(p){
-  detailId=p.id;
+function renderDetailText(p) {
+  const content=$('detail-content');
   const saved=favorites.has(p.id);
   const specs={...p.specs,'Категория':p.category,'Для кого':p.gender,'Расцветка':p.colorway,'Артикул':p.id};
   const price=money(p.price)+(p.originalPrice>p.price?'<del>'+money(p.originalPrice)+'</del>':'');
   const offer=livePromotion(p);
-  const release=p.comingSoon||p.soldOut?'Посмотреть на Nike.com':'Купить на Nike.com';
+  const unavailable=p.comingSoon||p.soldOut;
+  const release=t(unavailable?'Посмотреть на Nike.com':'Купить на Nike.com');
+  const description=I18n.language==='en'?CatalogEnglish.description(p):p.description;
+  const descriptionList=Object.entries(specs).filter(([,value])=>value).map(([key,value])=>
+    '<div><dt>'+html(catalogLabel(t(key)))+'</dt><dd>'+html(catalogLabel(value))+'</dd></div>'
+  ).join('');
+  let status='';
+  if (unavailable) {
+    status='<div class="availability">'+text(p.soldOut?'Распродано':'Скоро в продаже')+'</div>';
+  } else if (offer) {
+    status='<p class="detail-offer">'+text('{offer} · до {date} ET. Условия на Nike.com.', {
+      offer:offerLabel(offer),date:easternDate(offer.expiresAt)
+    })+'</p>';
+  }
+  const info=content.querySelector('.detail-info');
+  const focused=info.contains(document.activeElement) ? document.activeElement.tagName : null;
+  info.innerHTML='<span class="focus-label"><span></span>'+html(catalogLabel(p.category).toLocaleUpperCase(I18n.locale()))+'</span>'
+    +'<h2 id="detail-title">'+html(p.name)+'</h2><div class="detail-price">'+price+'</div>'+status
+    +'<p class="detail-desc">'+html(description)+'</p><dl class="details-list">'+descriptionList+'</dl>'
+    +'<div class="detail-actions"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+html(p.url)+'">'+html(release)+icon('arrowUpRight')+'</a>'
+    +'<button class="icon-button detail-save '+(saved?'filled':'')+'" aria-label="'+html(favoriteLabel(saved,p.name))+'" aria-pressed="'+saved+'" data-save="'+html(p.id)+'">'+icon('heart')+'</button></div>'
+    +'<p class="detail-note">'+text('Цена Nike US на {date}. Размеры и наличие — на Nike.com.',{date:checkedLabel()})+'</p>';
+  info.querySelector('[data-save]').onclick=()=>toggleFavorite(p.id);
+  if (focused) info.querySelector(focused).focus({preventScroll:true});
+  content.querySelector('.detail-close').setAttribute('aria-label',t('Закрыть карточку'));
+  const gallery=content.querySelector('.gallery-controls');
+  if (gallery) {
+    labelGallery(gallery);
+    const image=content.querySelector('.detail-pic img');
+    if (image.dataset.angle) image.alt=t('{name} — ракурс {index}',{name:p.name,index:fmt(image.dataset.angle)});
+  }
+}
+
+function detail(p){
+  detailId=p.id;
   const photo=productPhoto(p.image,p.name+' — '+p.colorway,700);
-  $('detail-content').innerHTML='<div class="detail-wrap"><button class="small-icon detail-close" aria-label="Закрыть карточку">'+icon('x')+'</button><div class="detail-pic">'+photo+'</div><div class="detail-info"><span class="focus-label"><span></span>'+html(p.category.toUpperCase())+'</span><h2 id="detail-title">'+html(p.name)+'</h2><div class="detail-price">'+price+'</div><p class="detail-desc">'+html(p.description)+'</p><dl class="details-list">'+Object.entries(specs).filter(([,v])=>v).map(([k,v])=>'<div><dt>'+html(k)+'</dt><dd>'+html(v)+'</dd></div>').join('')+'</dl><div class="detail-actions"><a class="primary" target="_blank" rel="noopener noreferrer" href="'+html(p.url)+'">'+release+icon('arrowUpRight')+'</a><button class="icon-button detail-save '+(saved?'filled':'')+'" aria-label="'+html((saved?'Удалить из избранного: ':'В избранное: ')+p.name)+'" aria-pressed="'+saved+'" data-save="'+html(p.id)+'">'+icon('heart')+'</button></div><p class="detail-note">Цена Nike US на '+html(checkedLabel)+'. Размеры и наличие — на Nike.com.</p></div></div>';
-  if (offer && !p.comingSoon && !p.soldOut) {
-    const line=document.createElement('p');
-    line.className='detail-offer';
-    line.textContent=offerLabel(offer)+' · до '+easternDate.format(new Date(offer.expiresAt))+' ET. Условия на Nike.com.';
-    $('detail-content').querySelector('.detail-price').after(line);
-  }
+  $('detail-content').innerHTML='<div class="detail-wrap"><button class="small-icon detail-close" type="button">'+icon('x')+'</button><div class="detail-pic">'+photo+'</div><div class="detail-info"></div></div>';
   $('detail-content').querySelector('.detail-close').onclick=closeProduct;
-  $('detail-content').querySelector('[data-save]').onclick=()=>toggleFavorite(p.id);
-  if(p.comingSoon||p.soldOut) {
-    const status=document.createElement('div');status.className='availability';
-    status.textContent=p.soldOut?'Распродано':'Скоро в продаже';
-    $('detail-content').querySelector('.detail-price').after(status);
-  }
+  renderDetailText(p);
   loadGallery(p);
   if(!$('product-dialog').open) $('product-dialog').showModal();
   $('product-dialog').scrollTop=0;lockBody();
@@ -535,7 +580,7 @@ function route(move=true){
         { duration: 390 }
       );
     }
-    document.title=(section==='overview'?'Каталог обуви Nike':sections[section])+' — Sole Index';
+    updateTitle();
   }
   const p=rawId&&byId.get(rawId);
   if(p && detailId!==p.id) detail(p);
@@ -547,9 +592,9 @@ function renderEvents(){
   $('event-grid').innerHTML=future.map((event,index)=>{
     const [min,max]=event.prices;
     const price=min ? money(min)+(max>min?'–'+money(max):'') : '';
-    const date=easternDate.format(new Date(event.startsAt));
-    return '<article class="product event-card"><a class="product-link" target="_blank" rel="noopener noreferrer" href="'+html(event.url)+'"><span class="event-photo"><img '+(index>=4?'loading="lazy" ':'')+'decoding="async" src="'+html(event.image)+'" alt="'+html(event.name)+'"></span><span class="card-copy"><time class="card-category" datetime="'+html(event.startsAt)+'">'+html(date)+' ET</time><span class="card-name">'+html(event.name)+'</span><span class="event-price">'+price+'</span><span class="card-color">'+html(event.colorway||event.kind)+'</span><span class="event-open">Открыть в SNKRS '+icon('arrowUpRight')+'</span></span></a></article>';
-  }).join('') || '<p class="events-note">Актуальное расписание по ссылке на календарь Nike.</p>';
+    const date=easternDate(event.startsAt);
+    return '<article class="product event-card"><a class="product-link" target="_blank" rel="noopener noreferrer" href="'+html(event.url)+'"><span class="event-photo"><img '+(index>=4?'loading="lazy" ':'')+'decoding="async" src="'+html(event.image)+'" alt="'+html(event.name)+'"></span><span class="card-copy"><time class="card-category" datetime="'+html(event.startsAt)+'">'+html(date)+' ET</time><span class="card-name">'+html(event.name)+'</span><span class="event-price">'+price+'</span><span class="card-color">'+html(event.colorway||t(event.kind))+'</span><span class="event-open">'+text('Открыть в SNKRS')+' '+icon('arrowUpRight')+'</span></span></a></article>';
+  }).join('') || '<p class="events-note">'+text('Актуальное расписание по ссылке на календарь Nike.')+'</p>';
   observeCards([...$('event-grid').querySelectorAll('.event-card')]);
   for (const event of $('events').querySelectorAll('[data-event-until]')) {
     event.hidden=Date.parse(event.dataset.eventUntil)<=Date.now();
@@ -569,6 +614,11 @@ function loadGallery(p){
   const script=document.createElement('script');script.src='assets/galleries/'+key+'.js';
   script.onerror=()=>loadingGallery.delete(key);document.head.append(script);
 }
+function labelGallery(controls) {
+  controls.firstElementChild.setAttribute('aria-label',t('Предыдущий ракурс'));
+  controls.lastElementChild.setAttribute('aria-label',t('Следующий ракурс'));
+}
+
 function mountGallery(p,additional){
   if(!p || !additional?.length)return;
   const frame=$('detail-content').querySelector('.detail-pic');
@@ -576,7 +626,8 @@ function mountGallery(p,additional){
   const photos=[p.image,...additional.filter(url=>url!==p.image && url!==p.sourceImage)];
   if(photos.length<2)return;
   const controls=document.createElement('div');controls.className='gallery-controls';
-  controls.innerHTML='<button aria-label="Предыдущий ракурс" type="button">'+icon('arrowLeft')+'</button><span></span><button aria-label="Следующий ракурс" type="button">'+icon('arrowRight')+'</button>';
+  controls.innerHTML='<button type="button">'+icon('arrowLeft')+'</button><span></span><button type="button">'+icon('arrowRight')+'</button>';
+  labelGallery(controls);
   frame.append(controls);
   const img=frame.querySelector('img');
   let requestedAngle=0, imageRequest=0;
@@ -597,7 +648,8 @@ function mountGallery(p,additional){
     img.hidden=false;
     img.dataset.fallback=ready?'':fallback;
     img.src=ready?preload.src:primary;
-    img.alt=p.name+' — ракурс '+(next+1);
+    img.dataset.angle=String(next+1);
+    img.alt=t('{name} — ракурс {index}',{name:p.name,index:fmt(next+1)});
     if (ready) animateMotion(img,
       [{opacity:.55,scale:'.985'},{opacity:1,scale:'1'}],
       {duration:400}
@@ -610,6 +662,41 @@ function mountGallery(p,additional){
 }
 window.addEventListener('hashchange',()=>route());
 window.addEventListener('storage',e=>{if(e.key!=='sole-index-favorites')return;try{favorites=new Set(JSON.parse(e.newValue||'[]'));renderFavorites();renderResults();if(detailId)detail(byId.get(detailId));}catch{}});
+function updateTitle() {
+  document.title=t(section==='overview'?'Каталог обуви Nike':sections[section])+' — Sole Index';
+}
+
+window.addEventListener('sole-language-change', () => {
+  const active = document.activeElement;
+  const restoreProductFocus = active?.matches('#products button');
+  const productSelector = button => button.dataset.save
+    ? '[data-save="'+CSS.escape(button.dataset.save)+'"]'
+    : '[data-product="'+CSS.escape(button.dataset.product)+'"]';
+  const opener = returnFocus?.matches('#products button') ? productSelector(returnFocus) : null;
+  positionNavIndicator();
+  updateTitle();
+  renderCatalogDate();
+  showSlide(slide,false);
+  renderFavorites();
+  renderResults();
+  if (opener) returnFocus=$('products').querySelector(opener);
+  if (restoreProductFocus) $('products').querySelector(productSelector(active))?.focus({preventScroll:true});
+  if(section==='sale') renderOffers();
+  if(section==='events') renderEvents();
+  if($('filters-dialog').open) {
+    const field=active?.closest('#filter-fields input');
+    const draft=readDraft();
+    filterFields(draft);
+    if (field) [...$('filter-fields').querySelectorAll('input')]
+      .find(input=>input.name===field.name && (field.type!=='checkbox'||input.value===field.value))
+      ?.focus({preventScroll:true});
+  }
+  if(detailId && $('product-dialog').open) renderDetailText(byId.get(detailId));
+  if(noticeKey) $('notice').textContent=t(noticeKey);
+});
+
+I18n.render();
+$('filter-apply').textContent=t('Показать');
 showSlide(0,false);route(false);
 requestAnimationFrame(() => {
   navIndicator.classList.add('is-ready');

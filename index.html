@@ -4,99 +4,106 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#101111">
-  <meta name="description" content="Каталог Nike US: новинки, бестселлеры, скидки, цены в долларах и календарь релизов Nike SNKRS.">
+  <meta name="description" data-i18n-content content="Каталог Nike US: новинки, бестселлеры, скидки, цены в долларах и календарь релизов Nike SNKRS.">
   <title>Sole Index — каталог обуви Nike</title>
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="assets/fonts/barlow-black-italic.ttf" as="font" type="font/ttf" crossorigin>
+  <script src="i18n.js"></script>
   <script src="themes.js"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="themes.css">
   <script defer src="features.js"></script>
+  <script defer src="catalog-en.js"></script>
   <script defer src="app.js"></script>
   <script defer src="catalog.js"></script>
   <script defer src="launches.js"></script>
 </head>
 <body>
-<a class="skip" href="#catalog">К каталогу</a>
+<a class="skip" href="#catalog" data-i18n>К каталогу</a>
 <header class="mast">
   <div class="shell header-inner">
-    <a class="brand" href="#overview" aria-label="Sole Index — обзор"><svg class="mark" viewBox="0 0 70 28" aria-hidden="true"><path d="M3 6C-4 16 0 25 11 24c5 0 10-3 14-5L69 0 16 14C8 16 4 13 6 7l2-5z" fill="currentColor"/></svg><span class="brand-rule"></span><span>SOLE<span class="index">INDEX</span></span></a>
-    <nav class="nav" aria-label="Разделы каталога">
+    <a class="brand" href="#overview" data-i18n-label aria-label="Sole Index — обзор"><svg class="mark" viewBox="0 0 70 28" aria-hidden="true"><path d="M3 6C-4 16 0 25 11 24c5 0 10-3 14-5L69 0 16 14C8 16 4 13 6 7l2-5z" fill="currentColor"/></svg><span class="brand-rule"></span><span>SOLE<span class="index">INDEX</span></span></a>
+    <nav class="nav" data-i18n-label aria-label="Разделы каталога">
       <span id="nav-indicator" class="nav-indicator" aria-hidden="true"></span>
-      <a href="#overview" data-nav="overview"><span>Обзор</span></a><a href="#new" data-nav="new"><span>Новинки</span></a><a href="#popular" data-nav="popular"><span>Популярные</span></a><a href="#catalog" data-nav="catalog"><span>Каталог</span></a><a href="#sale" data-nav="sale"><span>Скидки</span></a><a href="#events" data-nav="events"><span>События</span></a>
+      <a href="#overview" data-nav="overview"><span data-i18n>Обзор</span></a><a href="#new" data-nav="new"><span data-i18n>Новинки</span></a><a href="#popular" data-nav="popular"><span data-i18n>Популярные</span></a><a href="#catalog" data-nav="catalog"><span data-i18n>Каталог</span></a><a href="#sale" data-nav="sale"><span data-i18n>Скидки</span></a><a href="#events" data-nav="events"><span data-i18n>События</span></a>
     </nav>
     <div class="head-actions">
       <span class="market"><i></i> US / USD</span>
+      <div class="language-picker" role="group" data-i18n-label aria-label="Язык сайта">
+        <button type="button" data-language="ru" lang="ru" aria-label="Русский" aria-pressed="true">RU</button>
+        <span aria-hidden="true">/</span>
+        <button type="button" data-language="en" lang="en" aria-label="English" aria-pressed="false">EN</button>
+      </div>
       <div class="theme-picker" id="theme-picker">
-        <button class="icon-button theme-toggle" id="theme-open" type="button" aria-label="Тема сайта" aria-controls="theme-panel" aria-expanded="false" title="Тема оформления">
+        <button class="icon-button theme-toggle" id="theme-open" type="button" data-i18n-label data-i18n-title aria-label="Тема сайта" aria-controls="theme-panel" aria-expanded="false" title="Тема оформления">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="7.75" stroke="currentColor" stroke-width="1.6"/><path d="M12 4.25a7.75 7.75 0 1 1 0 15.5z" fill="currentColor"/></svg>
-          <span>Тема</span>
+          <span data-i18n>Тема</span>
         </button>
         <div class="theme-panel" id="theme-panel" role="group" aria-labelledby="theme-heading" hidden>
-          <p id="theme-heading">Оформление</p>
-          <button class="theme-choice" type="button" data-theme-choice="graphite" aria-pressed="true"><span class="theme-swatch" aria-hidden="true"></span>Графит</button>
-          <button class="theme-choice" type="button" data-theme-choice="light" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>Светлая</button>
-          <button class="theme-choice" type="button" data-theme-choice="midnight" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span>Полночь</button>
+          <p id="theme-heading" data-i18n>Оформление</p>
+          <button class="theme-choice" type="button" data-theme-choice="graphite" aria-pressed="true"><span class="theme-swatch" aria-hidden="true"></span><span data-i18n>Графит</span></button>
+          <button class="theme-choice" type="button" data-theme-choice="light" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span><span data-i18n>Светлая</span></button>
+          <button class="theme-choice" type="button" data-theme-choice="midnight" aria-pressed="false"><span class="theme-swatch" aria-hidden="true"></span><span data-i18n>Полночь</span></button>
         </div>
       </div>
-      <button id="search-open" class="icon-button" aria-label="Поиск по каталогу" title="Поиск"></button>
-      <a id="favorites-open" href="#favorites" class="icon-button" aria-label="Избранное" title="Избранное"></a>
+      <button id="search-open" class="icon-button" data-i18n-label data-i18n-title aria-label="Поиск по каталогу" title="Поиск"></button>
+      <a id="favorites-open" href="#favorites" class="icon-button" aria-label="Избранное" data-i18n-title title="Избранное"></a>
     </div>
   </div>
 </header>
 <main class="shell">
-  <section class="hero" id="hero" aria-label="Модели в фокусе" aria-roledescription="карусель">
+  <section class="hero" id="hero" data-i18n-label data-i18n-role aria-label="Модели в фокусе" aria-roledescription="карусель">
     <div class="hero-atmosphere"></div><div class="flow-art"></div><div class="hero-grid"></div>
     <div class="hero-text">
-      <span class="focus-label"><span></span> МОДЕЛЬ В ФОКУСЕ</span>
+      <span class="focus-label"><span></span><b class="focus-copy" data-i18n>МОДЕЛЬ В ФОКУСЕ</b></span>
       <h1 id="hero-title">NIKE<br>ALPHAFLY 4</h1>
       <p id="hero-desc"></p>
-      <div class="hero-purchase"><button class="primary" id="hero-details">Смотреть модель <span data-icon="arrowUpRight"></span></button><span class="hero-price" id="hero-price"></span></div>
+      <div class="hero-purchase"><button class="primary" id="hero-details"><span data-i18n>Смотреть модель</span> <span data-icon="arrowUpRight"></span></button><span class="hero-price" id="hero-price"></span></div>
     </div>
     <div class="hero-visual" id="hero-visual"><img class="hero-shoe is-current" id="hero-shoe" alt="" fetchpriority="high"><span class="hero-shadow"></span></div>
     <div class="hero-code"><i></i><span id="hero-code"></span></div>
     <div class="hero-pages"><span class="hero-number" id="hero-number">01</span><div class="hero-segs" id="hero-segs"></div><span class="hero-total" id="hero-total"></span></div>
     <p class="sr-only" id="slide-status" role="status"></p>
-    <div class="hero-arrows"><button class="circle" id="hero-prev" aria-label="Предыдущая модель" data-icon="arrowLeft"></button><button class="circle" id="hero-next" aria-label="Следующая модель" data-icon="arrowRight"></button></div>
+    <div class="hero-arrows"><button class="circle" id="hero-prev" data-i18n-label aria-label="Предыдущая модель" data-icon="arrowLeft"></button><button class="circle" id="hero-next" data-i18n-label aria-label="Следующая модель" data-icon="arrowRight"></button></div>
   </section>
   <section id="catalog" class="catalog" aria-labelledby="catalog-title">
     <div class="section-heading"><div class="heading-label"><h2 id="catalog-title">Каталог обуви</h2><span class="count" id="result-count" aria-live="polite"></span></div>
-      <label class="sort"><span data-icon="sort"></span><select id="sort-select" aria-label="Сортировка"><option value="featured">Рекомендуемые</option><option value="price-asc">Сначала дешевле</option><option value="price-desc">Сначала дороже</option><option value="discount">По размеру скидки</option><option value="name">По названию</option></select><span data-icon="chevron"></span></label>
+      <label class="sort"><span data-icon="sort"></span><select id="sort-select" data-i18n-label aria-label="Сортировка"><option value="featured" data-i18n>Рекомендуемые</option><option value="price-asc" data-i18n>Сначала дешевле</option><option value="price-desc" data-i18n>Сначала дороже</option><option value="discount" data-i18n>По размеру скидки</option><option value="name" data-i18n>По названию</option></select><span data-icon="chevron"></span></label>
     </div>
     <div class="offers" id="offers" hidden>
       <div id="offer-campaigns" class="offer-campaigns"></div>
-      <a class="source-link" href="https://www.nike.com/w/sale-shoes-3yaepzy7ok" target="_blank" rel="noopener noreferrer">Скидки на Nike.com <span data-icon="arrowUpRight"></span></a>
-      <div class="offer-tabs" aria-label="Тип предложения">
-        <button class="chip" type="button" data-offer="all" aria-pressed="true">Все предложения</button>
-        <button class="chip" type="button" data-offer="markdown" aria-pressed="false">Сниженная цена</button>
-        <button class="chip" type="button" data-offer="promotion" aria-pressed="false">Акции Nike</button>
+      <a class="source-link" href="https://www.nike.com/w/sale-shoes-3yaepzy7ok" target="_blank" rel="noopener noreferrer"><span data-i18n>Скидки на Nike.com</span> <span data-icon="arrowUpRight"></span></a>
+      <div class="offer-tabs" data-i18n-label aria-label="Тип предложения">
+        <button class="chip" type="button" data-offer="all" aria-pressed="true" data-i18n>Все предложения</button>
+        <button class="chip" type="button" data-offer="markdown" aria-pressed="false" data-i18n>Сниженная цена</button>
+        <button class="chip" type="button" data-offer="promotion" aria-pressed="false" data-i18n>Акции Nike</button>
       </div>
     </div>
-    <div id="search-panel" class="search-panel" hidden><span data-icon="search"></span><input id="catalog-search" type="search" placeholder="Название, расцветка или артикул" aria-label="Название, расцветка или артикул" autocomplete="off"><button class="small-icon" id="search-close" aria-label="Закрыть поиск" data-icon="x"></button></div>
-    <div class="filters-row"><div id="quick-filters" class="quick-filters" aria-label="Категории обуви"></div><button class="filter-button" id="filter-open" aria-haspopup="dialog"><span data-icon="sliders"></span> Фильтры <b id="filter-count" hidden></b></button></div>
+    <div id="search-panel" class="search-panel" hidden><span data-icon="search"></span><input id="catalog-search" type="search" data-i18n-label data-i18n-placeholder placeholder="Название, расцветка или артикул" aria-label="Название, расцветка или артикул" autocomplete="off"><button class="small-icon" id="search-close" data-i18n-label aria-label="Закрыть поиск" data-icon="x"></button></div>
+    <div class="filters-row"><div id="quick-filters" class="quick-filters" data-i18n-label aria-label="Категории обуви"></div><button class="filter-button" id="filter-open" aria-haspopup="dialog"><span data-icon="sliders"></span> <span data-i18n>Фильтры</span> <b id="filter-count" hidden></b></button></div>
     <div class="applied" id="applied"></div>
     <div id="products" class="product-grid"></div>
     <div id="empty" class="empty" hidden><span data-icon="search"></span><h3 id="empty-title"></h3><p id="empty-desc"></p><button id="empty-reset" class="secondary"></button></div>
-    <div class="load-zone"><button id="load-more" class="secondary" hidden>Показать ещё <span data-icon="plus"></span></button><span id="loaded-count" class="fine"></span></div>
+    <div class="load-zone"><button id="load-more" class="secondary" hidden><span data-i18n>Показать ещё</span> <span data-icon="plus"></span></button><span id="loaded-count" class="fine"></span></div>
   </section>
   <section class="catalog standalone" id="events" aria-labelledby="events-title" hidden>
-    <div class="section-heading"><div class="heading-label"><h2 id="events-title">События Nike</h2><span class="count" id="events-count"></span></div></div>
-    <p class="events-note">Предстоящие релизы из календаря Nike SNKRS US. Время указано по Нью-Йорку (ET).</p>
+    <div class="section-heading"><div class="heading-label"><h2 id="events-title" data-i18n>События Nike</h2><span class="count" id="events-count"></span></div></div>
+    <p class="events-note" data-i18n>Предстоящие релизы из календаря Nike SNKRS US. Время указано по Нью-Йорку (ET).</p>
     <div class="product-grid event-grid" id="event-grid"></div>
-    <div class="load-zone"><a class="secondary" href="https://www.nike.com/launch?s=upcoming" target="_blank" rel="noopener noreferrer">Календарь Nike SNKRS <span data-icon="arrowUpRight"></span></a></div>
+    <div class="load-zone"><a class="secondary" href="https://www.nike.com/launch?s=upcoming" target="_blank" rel="noopener noreferrer"><span data-i18n>Календарь Nike SNKRS</span> <span data-icon="arrowUpRight"></span></a></div>
     <div class="sport-events">
-      <h3>Спортивные события</h3>
+      <h3 data-i18n>Спортивные события</h3>
       <div class="offer-campaigns">
-        <a class="offer-campaign" data-event-until="2026-12-13T00:00:00+05:30" href="https://www.afterdarktour.nike.com/en/mumbai" target="_blank" rel="noopener noreferrer"><strong>Nike After Dark Tour · Мумбаи</strong><span>12 декабря · забег на 10 км · регистрация закрыта</span></a>
-        <a class="offer-campaign" href="https://www.nike.com/experiences/events" target="_blank" rel="noopener noreferrer"><strong>Афиша Nike</strong><span>Локальные события и тренировки</span></a>
+        <a class="offer-campaign" data-event-until="2026-12-13T00:00:00+05:30" href="https://www.afterdarktour.nike.com/en/mumbai" target="_blank" rel="noopener noreferrer"><strong data-i18n>Nike After Dark Tour · Мумбаи</strong><span data-i18n>12 декабря · забег на 10 км · регистрация закрыта</span></a>
+        <a class="offer-campaign" href="https://www.nike.com/experiences/events" target="_blank" rel="noopener noreferrer"><strong data-i18n>Афиша Nike</strong><span data-i18n>Локальные события и тренировки</span></a>
       </div>
     </div>
   </section>
 </main>
-<footer><div class="shell footer-inner"><div><strong>SOLE INDEX</strong><p>Независимый каталог обуви Nike.</p></div><div class="footer-meta"><span id="catalog-checked">Ассортимент и цены Nike US в USD.</span><a href="https://www.nike.com/w/shoes-y7ok" target="_blank" rel="noopener noreferrer">Каталог на Nike.com <span data-icon="arrowUpRight"></span></a></div></div></footer>
-<dialog id="filters-dialog" class="drawer" aria-labelledby="filter-title"><form id="filter-form"><div class="dialog-head"><h2 id="filter-title">Фильтры</h2><button class="small-icon" type="button" id="filter-close" aria-label="Закрыть фильтры" data-icon="x"></button></div><div id="filter-fields" class="filter-fields"></div><div class="drawer-foot"><button id="filter-reset" type="button" class="text-btn">Сбросить</button><button class="primary" type="submit" id="filter-apply">Показать</button></div></form></dialog>
+<footer><div class="shell footer-inner"><div><strong>SOLE INDEX</strong><p data-i18n>Независимый каталог обуви Nike.</p></div><div class="footer-meta"><span id="catalog-checked">Ассортимент и цены Nike US в USD.</span><a href="https://www.nike.com/w/shoes-y7ok" target="_blank" rel="noopener noreferrer"><span data-i18n>Каталог на Nike.com</span> <span data-icon="arrowUpRight"></span></a></div></div></footer>
+<dialog id="filters-dialog" class="drawer" aria-labelledby="filter-title"><form id="filter-form"><div class="dialog-head"><h2 id="filter-title" data-i18n>Фильтры</h2><button class="small-icon" type="button" id="filter-close" data-i18n-label aria-label="Закрыть фильтры" data-icon="x"></button></div><div id="filter-fields" class="filter-fields"></div><div class="drawer-foot"><button id="filter-reset" type="button" class="text-btn" data-i18n>Сбросить</button><button class="primary" type="submit" id="filter-apply">Показать</button></div></form></dialog>
 <dialog id="product-dialog" class="detail-dialog" aria-labelledby="detail-title"><div id="detail-content"></div></dialog>
 <div id="notice" role="status" class="notice"></div>
-<noscript>Для работы фильтров и просмотра карточек включите JavaScript. <a href="https://www.nike.com/w/shoes-y7ok">Перейти в официальный каталог Nike</a></noscript>
+<noscript><p lang="ru">Для работы фильтров и просмотра карточек включите JavaScript. <a href="https://www.nike.com/w/shoes-y7ok">Перейти в официальный каталог Nike</a></p><p lang="en">Enable JavaScript to use filters and view shoe details. <a href="https://www.nike.com/w/shoes-y7ok">Open the official Nike catalog</a></p></noscript>
 </body>
 </html>
